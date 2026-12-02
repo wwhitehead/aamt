@@ -1,0 +1,104 @@
+// Retrieval: deciding whether one register is "about" the same thing as another, and scoring a set of
+// candidates when there is no array to loop over.
+//
+// This is the shape a knowledge-graph search actually has in this OS. The obvious implementation —
+// loop over the hits, keep the best — is not expressible, because a function parameter is one register
+// and an array is a block of local registers. So ranking is written *unrolled*: one instruction per
+// candidate, written out by the author. For a bounded, known-size candidate set that is not a
+// limitation to work around, it is the thing that makes the whole program a straight line and therefore
+// costable in advance (F4) and finite to verify.
+module corpus.routing
+
+lens technical = (thought, energy,  resonance, action)
+lens wisdom    = (thought, emotion, reason,    action)
+
+const near_at: f32 = 0.35
+
+// The conservation budget. It has to be a constant: κ is a VM immediate, so it reaches the instruction
+// through the constant pool and there is no register form of it. A budget chosen at the call site is not
+// expressible — see friction entry `conservation-budget-must-be-constant`.
+const budget: f32 = 0.35
+const cap: f32     = 0.5
+
+frequency cap_freq = capacity(cap)
+
+// The metric is Fisher–Rao over θ, which is flat in the coordinate the register stores. This is the same
+// distance `tera.yare` exposes for the knowledge graph, and it is deliberately *not* a dot product: a
+// node with every axis at 1 outscores an exact match for every query.
+fn distance(query: tera<technical>, node: tera<technical>) -> f32 weight 4 under cap_freq {
+  return fr(query, node)
+}
+
+// A gate, for callers that want a bit. Smaller is nearer, so the comparison is reversed: `lt(near_at, d)`
+// would be "further than the threshold" and almost every call site gets that backwards at least once.
+fn is_match(query: tera<technical>, node: tera<technical>) -> u32 weight 4 under cap_freq {
+  return lt(fr(query, node), near_at)
+}
+
+// How much of `node` is *not* already in `query`. Retrieval wants novelty; a raw distance is symmetric
+// and says nothing about which side is the new thing. `1 -` the distance keeps the two comparable and
+// keeps the answer in [0, 1], so a caller can threshold it against a constant the same way it
+// thresholds anything else.
+fn novelty(query: tera<technical>, node: tera<technical>) -> f32 weight 4 under cap_freq {
+  return 1 - fr(query, node)
+}
+
+// Halfway between a register and a goal. This is a geodesic rather than a blend: it moves along the
+// θ-metric, which is the one in which a straight line is the shortest path, so the intermediate state is
+// the one the two endpoints actually admit as "between".
+fn halfway(query: tera<technical>, goal: tera<technical>) -> tera<technical> weight 12 under cap_freq {
+  return geodesic(query, goal, 0.5)
+}
+
+// A blend that moves as far as `novelty` allows rather than a fixed fraction. A query that is already
+// close to the goal returns nearly itself; a query that is far returns nearly the midpoint. Written as
+// one expression because `t` is a constant either way — the compiler unrolls it, so this is five
+// instructions, not a loop.
+fn merge(query: tera<technical>, goal: tera<technical>) -> tera<technical> weight 12 under cap_freq {
+  return geodesic(query, goal, 0.25)
+}
+
+// Score two candidates and say which is nearer, as a bit. A caller with more than two candidates nests
+// this; there is no loop to write, and writing one is not possible, which is the point — a straight line
+// is costable and a loop is not.
+fn nearer(a: tera<technical>, b: tera<technical>) -> u32 weight 4 under cap_freq {
+  let da = fr(a, b)
+  let db = fr(a, a)
+  return lt(da, db)
+}
+
+// The lens check, which is the cheapest way to find out that two registers are being compared for the
+// wrong reason. `ri` is high for a register that is committed to *something* and low for one that is
+// not; two registers at very different resolutions are probably not comparable at all.
+fn comparable(a: tera<technical>, b: tera<technical>) -> u32 weight 8 under cap_freq {
+  return lt(0.1, abs(ri(a) - ri(b)))
+}
+
+example distance([0.1, 0.2, 0.3, 0.4], [0.1, 0.2, 0.3, 0.4]) == 0.0
+example novelty([0.1, 0.2, 0.3, 0.4], [0.1, 0.2, 0.3, 0.4]) == 1.0
+example is_match([0.1, 0.2, 0.3, 0.4], [0.1, 0.2, 0.3, 0.4]) == 1
+example comparable([1.0, 0.01, 0.01, 0.01], [1.0, 0.01, 0.01, 0.01]) == 0
+// ── Conservation ──
+//
+// The class the first three functions above never reach: `nu`, `kappa_proj` and `make`. It is worth
+// reaching because conservation is the one thing a register *cannot* do on its own — a state can drift
+// out of a budget and the readout that notices is separate from the one that fixes it. Retrieval is
+// exactly where that shows up: a query that matches everything matches nothing.
+//
+// The two are paired deliberately. `within_budget` asks; `rebalanced` acts. Asking without acting is a
+// metric, and a metric a caller has to implement itself is a metric every caller implements differently.
+fn within_budget(a: tera<technical>) -> f32 weight 8 under cap_freq {
+  let coords = v(a)
+  return nu(coords, budget)
+}
+
+// Move a halfway state back inside a conservation budget, and hand back a register rather than a
+// vector. The round trip through `kappa_proj` → `make` is the reason both are here: projection is
+// defined on coordinates, and a caller who needs a register has to rebuild one, and the axis order a
+// lens names is exactly what makes that rebuild unambiguous.
+fn rebalanced(query: tera<technical>, goal: tera<technical>) -> tera<technical> weight 16 under cap_freq {
+  let mid = geodesic(query, goal, 0.5)
+  let coords = v(mid)
+  let projected = kappa_proj(coords, budget)
+  return make(projected, technical)
+}

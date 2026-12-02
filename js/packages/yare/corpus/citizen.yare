@@ -1,0 +1,105 @@
+// Citizen state: what a citizen's register says about how they are doing right now.
+//
+// The question a Minds screen asks on every refresh, and the one a model would otherwise answer in
+// prose. Everything here is a *derived* read-out — no new opcode, no host callback — so a citizen's
+// status is a function of its register and nothing else. That is the point of writing it here rather
+// than in the screen: the same registers, the same answer, on the CPU, on WASM and on a GPU.
+//
+// Every threshold is a `const`, and that is load-bearing rather than stylistic. Changing one changes
+// this module's 384-bit identity, so "what did this citizen look like at noon on Tuesday" is a fact
+// about a *specific* policy rather than about whatever the constants happen to be this week.
+module corpus.citizen
+
+lens wisdom    = (thought, emotion, reason,    action)
+lens technical = (thought, energy,  resonance, action)
+
+// WP-37 §11: a threshold is a baseline to calibrate, not a truth criterion.
+const crisp_at: f32   = 0.62
+const muddled_at: f32 = 0.38
+const lively_at: f32  = 0.55
+
+// The capacity knob of WP-02: one number for how often this module's functions may run.
+frequency cap = capacity(0.5)
+
+// How resolved the citizen is right now. This is `ri` — "reciprocal involution", the readout WP-34
+// defines as a register's coherence with itself — and it is the one number the whole screen hangs on.
+fn vitality(a: tera<technical>) -> f32 weight 8 under cap {
+  return ri(a)
+}
+
+// Second opinion on the same question, by a different route. `ri` and `coherence` agree on ordinary
+// registers and part company at the edges, so a citizen whose two disagree is a *finding* rather than
+// a rounding artefact. `1.0` when they match, falling to `0.0` when they do not.
+fn self_agreement(a: tera<technical>) -> f32 weight 8 under cap {
+  let d = coherence(a)
+  let r = ri(a)
+  return 1 - abs(d - r)
+}
+
+// Sharp, or not. A single threshold rather than a range, because the caller wants a bit and the
+// hysteresis on a readout that is recomputed from scratch each tick would add state for nothing.
+fn is_crisp(a: tera<technical>) -> u32 weight 4 under cap {
+  return lt(muddled_at, ri(a))
+}
+
+// Scattered across its axes, rather than concentrated on one. High entropy is not automatically bad —
+// it means the register is not committing to any one reading, which for a citizen deciding what to do
+// next is often the honest state.
+fn is_scattered(a: tera<technical>) -> u32 weight 4 under cap {
+  return lt(0.5, entropy(a))
+}
+
+// A one-word classification, as a `u32`.
+//
+// Not a `cell`. The first draft of this function returned `cell`, on the grounds that three buckets and
+// sixteen cells both sound like "a small number". The compiler refused it — `a constant cannot become
+// cell` — and it was right for a reason worth keeping: a `cell` is an *address*, produced by `meji`,
+// `odu` and `address`, and none of those can be computed from anything but a register. A citizen's mood
+// is not an address, and asking for one would have meant going through the only door the ISA does not
+// open. `u32` is the honest type, and it also happens to be the cheaper one to write: a `cell` arm in a
+// `select` needs an annotated `let` first, because a bare integer literal does not know it is an address.
+//
+// The nesting order is not arbitrary. Scatterment is tested *outermost* because it is the state that
+// makes the others meaningless — a citizen with no dominant axis has no "liveliness" worth measuring —
+// so it is reported as `0` ("scattered") rather than being allowed to fall through and be misread as
+// merely lively. There is no `if` in Yare; `select` is the conditional, and the nesting *is* the
+// precedence.
+fn classify(a: tera<technical>) -> u32 weight 8 under cap {
+  let scattered = is_scattered(a)
+  let crisp = is_crisp(a)
+  // `select` infers its type from its arms, and two bare integer literals tell it nothing — which is
+  // the second thing the corpus learned that the reference sources do not show. One annotated binding
+  // anywhere in the nest is enough: the inner `select` reads `two` as a runtime `u32`, and the outer one
+  // then has a runtime arm to read too. It is not that the annotation is required *here*; it is that a
+  // conditional needs something to be a conditional *over*.
+  let two: u32 = 2
+  return select(scattered, 0, select(crisp, 1, two))
+}
+
+// A composite for ranking rather than for reading. `lively` is entropy *and* resolution together,
+// which is the distinction a single readout cannot make: a register can be high-entropy and resolved
+// (actively weighing options) or high-entropy and not (lost). Only the first is interesting.
+fn lively(a: tera<technical>) -> f32 weight 8 under cap {
+  return ri(a) * (1 - entropy(a))
+}
+
+// From two registers to the one sentence a citizen is sharp enough to act on: a duplex, compared only
+// inside {@link resonate}. The two paths are read in one lens, because a duplex is two readings of one
+// experience and the divergence metric is defined between two coordinates.
+fn resolve(a: tera<technical>, b: tera<technical>) -> trit weight 8 under cap {
+  return resonate(duplex(a, b), 0.2)
+}
+
+// Examples. A register is written as its four probability coordinates, and deriving θ from `v` is the
+// *exact* direction of the round trip — it is `v` from `θ` that costs `sin²(θ/2)`. So these are real
+// claims, checked bit-for-bit at admission, not comments.
+//
+// The three states used below are the three that matter: flat (no axis preferred), peaked (one axis
+// committed), and mixed (something in between, which is most registers in practice).
+example vitality([1.0, 1.0, 1.0, 1.0]) == 1.0
+example is_crisp([1.0, 0.01, 0.01, 0.01]) == 1
+example is_crisp([0.25, 0.25, 0.25, 0.25]) == 0
+example is_scattered([0.25, 0.25, 0.25, 0.25]) == 1
+example is_scattered([1.0, 0.01, 0.01, 0.01]) == 0
+example classify([0.25, 0.25, 0.25, 0.25]) == 0
+example classify([1.0, 0.01, 0.01, 0.01]) == 1

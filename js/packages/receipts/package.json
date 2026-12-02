@@ -1,0 +1,17 @@
+{
+  "name": "@aamt/receipts",
+  "version": "0.1.0",
+  "description": "Signed, replayable records of a run (guide F1): content identity, an Ed25519 signature, and the replay tier a result may claim.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {}
+}

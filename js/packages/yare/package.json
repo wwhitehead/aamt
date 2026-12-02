@@ -1,0 +1,48 @@
+{
+  "name": "@aamt/yare",
+  "version": "0.1.0",
+  "description": "Yare — the MaiiaM geometric language. Parser, checker (lens, class, totality, yoke), Vortex VM bytecode emitter, and a TypeScript lowering proved bit-identical against the reference Machine.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./gpu": "./src/gpu.ts",
+    "./admit": "./src/admit.ts",
+    "./compile": "./src/compile.ts",
+    "./explain": "./src/explain.ts",
+    "./run": "./src/run.ts",
+    "./builtins": "./src/builtins.ts",
+    "./guide": "./src/guide.ts",
+    "./near": "./src/near.ts",
+    "./summary": "./src/summary.ts",
+    "./grammar": "./src/grammar.ts",
+    "./inverse-kinematics": "./src/inverse-kinematics.ts",
+    "./wasm-tera-simd": "./src/wasm-tera-simd.ts"
+  },
+  "bin": {
+    "yarec": "./src/cli.ts",
+    "yare-lsp": "./src/lsp-cli.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "bench": "tsx ./scripts/bench.ts",
+    "gpu:gate": "tsx ./scripts/gpu-gate.ts",
+    "gpu:gate:electron": "node ./scripts/run-electron-gate.mjs",
+    "bench:gpu": "tsx ./scripts/bench-gpu.ts",
+    "dataset:build": "tsx ./scripts/generate-fine-tuning-corpus.ts",
+    "bench:near": "tsx ./scripts/bench-near.ts",
+    "bench:tree": "tsx ./scripts/bench-tree.ts",
+    "corpus": "tsx ./scripts/yare-corpus.ts"
+  },
+  "dependencies": {
+    "@aamt/container": "workspace:*",
+    "@aamt/receipts": "workspace:*",
+    "@aamt/vortex-vm": "workspace:*"
+  },
+  "devDependencies": {
+    "@webgpu/types": "0.1.74",
+    "webgpu": "^0.4.0"
+  }
+}

@@ -1,0 +1,245 @@
+{
+ "about": "48 functions in 12 topics (4 siblings each). Hand-written for the BeyondSight embedder recall measurement (ADR-024): docstring-style docs and paraphrased queries that share few words with their target.",
+ "items": [
+  {
+   "name": "sort_ascending",
+   "doc": "Order the elements from smallest to largest.",
+   "query": "put these numbers in increasing order"
+  },
+  {
+   "name": "sort_descending",
+   "doc": "Order the elements from largest to smallest.",
+   "query": "arrange the values so the biggest comes first"
+  },
+  {
+   "name": "is_sorted",
+   "doc": "Check whether the elements are already in order.",
+   "query": "am I looking at data that needs no reordering"
+  },
+  {
+   "name": "reverse_order",
+   "doc": "Flip the sequence so the last element comes first.",
+   "query": "turn the list around back to front"
+  },
+  {
+   "name": "to_uppercase",
+   "doc": "Convert every letter of the text to capitals.",
+   "query": "make the sentence all caps"
+  },
+  {
+   "name": "trim_whitespace",
+   "doc": "Remove blank space from both ends of the text.",
+   "query": "strip the leading and trailing spaces off a line"
+  },
+  {
+   "name": "split_on_comma",
+   "doc": "Break a line of text into fields at each comma.",
+   "query": "turn a CSV row into separate cells"
+  },
+  {
+   "name": "repeat_text",
+   "doc": "Concatenate the text with itself a given number of times.",
+   "query": "duplicate a word over and over n times"
+  },
+  {
+   "name": "read_file_text",
+   "doc": "Load the whole contents of a file as a string.",
+   "query": "open a document and get what is written in it"
+  },
+  {
+   "name": "write_file_text",
+   "doc": "Save a string to disk, replacing what was there.",
+   "query": "persist this text to a path"
+  },
+  {
+   "name": "delete_file",
+   "doc": "Permanently remove a file from the filesystem.",
+   "query": "get rid of a stored document for good"
+  },
+  {
+   "name": "list_directory",
+   "doc": "Return the names of the entries inside a folder.",
+   "query": "what is inside this folder"
+  },
+  {
+   "name": "clamp_value",
+   "doc": "Restrict a number so it stays between a minimum and a maximum.",
+   "query": "keep a number from going outside its bounds"
+  },
+  {
+   "name": "lerp_between",
+   "doc": "Blend smoothly from one value to another by a fraction.",
+   "query": "interpolate part of the way from a to b"
+  },
+  {
+   "name": "round_to_places",
+   "doc": "Round a decimal number to a chosen count of digits after the point.",
+   "query": "cut a float down to two decimals"
+  },
+  {
+   "name": "absolute_difference",
+   "doc": "Return how far apart two numbers are, ignoring sign.",
+   "query": "gap between two numbers regardless of which is larger"
+  },
+  {
+   "name": "current_timestamp",
+   "doc": "Return the present moment as seconds since the epoch.",
+   "query": "what time is it right now as a number"
+  },
+  {
+   "name": "add_days",
+   "doc": "Shift a date forward by a number of days.",
+   "query": "what is the date a week from this one"
+  },
+  {
+   "name": "format_date",
+   "doc": "Render a date as a human readable string.",
+   "query": "print a calendar day in a readable way"
+  },
+  {
+   "name": "days_between",
+   "doc": "Count how many days separate two dates.",
+   "query": "how long until the deadline in days"
+  },
+  {
+   "name": "fetch_url",
+   "doc": "Download the response body from a web address.",
+   "query": "get the page behind a link"
+  },
+  {
+   "name": "parse_query_string",
+   "doc": "Split the part of a link after the question mark into key and value pairs.",
+   "query": "read the parameters out of a request address"
+  },
+  {
+   "name": "build_url",
+   "doc": "Assemble a full web address from host, path and parameters.",
+   "query": "construct a link from its pieces"
+  },
+  {
+   "name": "retry_request",
+   "doc": "Repeat a failed network call a few times before giving up.",
+   "query": "try the call again if the server did not answer"
+  },
+  {
+   "name": "unique_items",
+   "doc": "Drop duplicates, keeping the first occurrence of each element.",
+   "query": "remove repeated entries from an array"
+  },
+  {
+   "name": "group_by_key",
+   "doc": "Bucket records into a map by the value of a chosen field.",
+   "query": "organize rows into categories by one column"
+  },
+  {
+   "name": "flatten_nested",
+   "doc": "Turn a list of lists into a single level list.",
+   "query": "collapse arrays inside arrays into one"
+  },
+  {
+   "name": "chunk_list",
+   "doc": "Cut a long list into consecutive pieces of a fixed size.",
+   "query": "split a big array into batches"
+  },
+  {
+   "name": "log_error",
+   "doc": "Write an error message with its stack trace to the log.",
+   "query": "record that something went wrong with details"
+  },
+  {
+   "name": "wrap_error",
+   "doc": "Attach context to an error while keeping the original cause.",
+   "query": "add a explanation on top of a failure without losing the root"
+  },
+  {
+   "name": "is_retryable",
+   "doc": "Decide whether a failure is temporary and worth another attempt.",
+   "query": "should we bother trying again after this problem"
+  },
+  {
+   "name": "panic_handler",
+   "doc": "Catch an unexpected crash and shut down cleanly.",
+   "query": "last resort when the program blows up"
+  },
+  {
+   "name": "hash_password",
+   "doc": "Turn a password into a salted one-way digest for storage.",
+   "query": "store a secret so nobody can read it back"
+  },
+  {
+   "name": "verify_token",
+   "doc": "Check that a signed credential is genuine and has not expired.",
+   "query": "is this login ticket valid and still fresh"
+  },
+  {
+   "name": "generate_token",
+   "doc": "Create a new random signed credential for a user.",
+   "query": "issue a fresh access pass to someone who signed in"
+  },
+  {
+   "name": "revoke_session",
+   "doc": "Invalidate a login so it can no longer be used.",
+   "query": "log somebody out everywhere"
+  },
+  {
+   "name": "distance_between_points",
+   "doc": "Compute the straight line length between two coordinates.",
+   "query": "how far apart are these two locations on a plane"
+  },
+  {
+   "name": "rotate_vector",
+   "doc": "Turn a direction around the origin by an angle.",
+   "query": "spin an arrow by ninety degrees"
+  },
+  {
+   "name": "normalize_vector",
+   "doc": "Scale a vector so its length is exactly one.",
+   "query": "shrink an arrow to unit size keeping where it points"
+  },
+  {
+   "name": "angle_between",
+   "doc": "Return the angle separating two directions.",
+   "query": "how wide is the opening between these two rays"
+  },
+  {
+   "name": "cache_get",
+   "doc": "Look up a stored value by its key, if present.",
+   "query": "fetch something I saved earlier by name"
+  },
+  {
+   "name": "cache_put",
+   "doc": "Store a value under a key for later quick access.",
+   "query": "remember this result so I can reuse it"
+  },
+  {
+   "name": "evict_oldest",
+   "doc": "Discard the entry that has been held the longest.",
+   "query": "make room by throwing out the stalest item"
+  },
+  {
+   "name": "cache_clear",
+   "doc": "Empty the store of every saved entry.",
+   "query": "forget everything that was remembered"
+  },
+  {
+   "name": "assert_equal",
+   "doc": "Fail the test if two values differ.",
+   "query": "complain when the result is not what was expected"
+  },
+  {
+   "name": "mock_function",
+   "doc": "Replace a function with a stand-in that records its calls.",
+   "query": "fake a dependency and watch how it gets used"
+  },
+  {
+   "name": "run_test_suite",
+   "doc": "Execute every test and report which passed.",
+   "query": "launch all the checks and summarise outcomes"
+  },
+  {
+   "name": "measure_runtime",
+   "doc": "Time how long a piece of code takes to execute.",
+   "query": "how many milliseconds did that take"
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+// Every builtin Yare can emit, one function each. The generated module beside this
+// file is type-checked, drift-checked and run against the reference Machine
+// (test/emitted.test.ts), so the real emitted TypeScript — not just an in-memory
+// stand-in — is proved bit-identical to the bytecode.
+module yare.fixtures.every_builtin
+
+lens wisdom    = (thought, emotion, reason,    action)
+lens technical = (thought, energy,  resonance, action)
+
+const settle: f32 = 0.15
+const kappa_unit: f32 = 1 / 16
+frequency cap = capacity(0.5)
+
+// geometry
+fn g_fr(a: tera<technical>, b: tera<technical>) -> f32 { return fr(a, b) }
+fn g_geodesic(a: tera<technical>, b: tera<technical>) -> tera<technical> weight 12 under cap { return geodesic(a, b, settle) }
+fn g_axis_fr(a: tera<wisdom>, b: tera<wisdom>) -> fr4 { return axis_fr(a, b) }
+
+// conservation
+fn c_nu(x: vec4) -> f32 { return nu(x, kappa_unit) }
+fn c_kappa_proj(x: vec4) -> vec4 { return kappa_proj(x, kappa_unit) }
+fn c_make(x: vec4) -> tera<wisdom> { return make(x, wisdom) }
+
+// readout
+fn r_ri(a: tera<technical>) -> f32 { return ri(a) }
+fn r_coherence(a: tera<technical>) -> f32 { return coherence(a) }
+fn r_entropy(a: tera<technical>) -> f32 { return entropy(a) }
+fn r_meji_dist(a: tera<technical>) -> dist16 { return meji_dist(a) }
+fn r_recover(d: dist16) -> vec4 { return recover(d) }
+fn r_vetoed(a: tera<technical>) -> u32 { return vetoed(a, settle) }
+fn r_argmin_axis(a: tera<technical>) -> u32 { return argmin_axis(a) }
+
+// address and tag
+fn a_meji(a: tera<technical>) -> cell { return meji(a) }
+fn a_odu(a: tera<technical>) -> cell { return odu(a) }
+fn a_chirality(a: tera<technical>) -> u32 { return chirality(a) }
+fn a_chiral_margin(a: tera<technical>) -> f32 { return chiral_margin(a) }
+fn a_signed_chirality(a: tera<technical>) -> f32 { return signed_chirality(a) }
+fn a_address(a: tera<technical>) -> cell { return address(a) }
+fn a_state64(a: tera<technical>, fibre: vec4) -> cell { return state64(a, fibre) }
+fn a_state_dist(x: cell, y: cell) -> u32 { return state_dist(x, y) }
+
+// signed trit
+fn t_pack(s: vec4) -> trit { return trit_pack(s) }
+fn t_unpack(z: trit) -> vec4 { return trit_unpack(z) }
+fn t_support(z: trit) -> f32 { return trit_support(z) }
+fn t_invert(z: trit) -> trit { return trit_invert(z) }
+fn t_merge(s1: vec4, s2: vec4) -> trit { return trit_merge(s1, s2) }
+
+// fabric
+fn f_page(c: coord) -> page { return page(c) }
+fn f_parent_page(p: page) -> page { return parent_page(p) }
+fn f_v(a: tera<technical>) -> vec4 { return v(a) }
+
+// register maintenance
+fn m_store_kappa(a: tera<technical>) -> tera<technical> { return store_kappa(a, kappa_unit) }
+fn m_well_formed(a: tera<technical>) -> u32 { return well_formed(a) }
+
+// composition: inlining, lets, an explicit lens re-read, and dead-code removal
+fn half_way(a: tera<technical>, b: tera<technical>) -> tera<technical> { return geodesic(a, b, 0.5) }
+fn composed(a: tera<technical>, b: tera<wisdom>) -> f32 {
+  let unused = entropy(a)
+  let mid = half_way(a, b as technical)
+  let back = make(v(mid), technical)
+  return fr(back, a)
+}
+
+// phase 2: duplex — two strands, possibly in two lenses, compared and never overwritten
+fn d_mirror(a: tera<technical>) -> tera<technical> { return mirror(a) }
+fn d_diverge(d: duplex<lead: technical>) -> f32 { return diverge(d) }
+fn d_verdict(x: f32) -> trit { return verdict(x, 0.25) }
+fn d_resonate(d: duplex<lead: technical>) -> trit { return resonate(d, 0.25) }
+fn d_pair(a: tera<technical>, b: tera<wisdom>) -> duplex<lead: technical> { return duplex(a, b) }
+fn d_swap(d: duplex<lead: technical>) -> duplex<lead: wisdom> { return swap(d) }
+fn d_reflect(d: duplex<lead: technical>) -> duplex<lead: technical, mirror: technical> { return duplex(d.forward, mirror(d.forward)) }
+fn d_step(d: duplex<lead: technical>, goal: tera<technical>) -> duplex<lead: technical> {
+  return duplex(geodesic(d.forward, goal, settle), d.mirror)
+}
+
+// a parameter returned through another lens: the TypeScript must cast through TeraReg
+fn relens(a: tera<wisdom>) -> tera<technical> { return a as technical }
+
+// phase 3: time — a phase is a u32 fraction of a turn; a rate is phase per tick
+fn p_advance(p: phase, q: phase) -> phase { return advance(p, q) }
+fn p_at(r: rate, t: tick) -> phase { return phase_at(r, t) }
+fn p_osc(p: phase) -> f32 { return osc(p) }
+fn p_sector(p: phase) -> u32 { return sector(p, 8) }
+fn p_breath(r: rate, t: tick) -> u32 { return breath(phase_at(r, t)) }
+fn p_quarter(p: phase) -> phase { return advance(p, 1073741824) }
+
+// phase 3: scalar arithmetic, constants and select
+fn s_lt(x: f32, y: f32) -> u32 { return lt(x, y) }
+fn s_lt_u(a: cell, b: cell) -> u32 { return lt_u(a, b) }
+fn s_lt_u_tok(a: token, b: u32) -> u32 { return lt_u(a, b) }
+fn s_lane(v1: vec4, v2: vec4) -> f32 { return abs(lane(v1, 1) - lane(v2, 1)) }
+fn s_min(x: f32, y: f32) -> f32 { return min(x, y) }
+fn s_max(x: f32, y: f32) -> f32 { return max(x, y) }
+fn s_arith(x: f32, y: f32) -> f32 { return (x + y) * 2 - x / 3 + -y }
+fn s_const() -> f32 { return 0.5 }
+fn s_select(x: f32, y: f32) -> f32 { return select(lt(x, y), x, y) }
+fn s_select_tera(c: u32, a: tera<technical>, b: tera<technical>) -> tera<technical> { return select(c, a, b) }
+fn s_wave(a: tera<technical>, b: tera<technical>, r: rate, t: tick) -> f32 {
+  let d = fr(a, b)
+  return d * (osc(phase_at(r, t)) * 0.5 + 0.5)
+}

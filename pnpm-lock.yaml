@@ -37,7 +37,11 @@ importers:
         specifier: ^0.1.74
         version: 0.1.74
 
+  js/packages/receipts: {}
+
   js/packages/tera: {}
+
+  js/packages/vortex-vm: {}
 
   js/packages/webgpu:
     dependencies:
@@ -51,6 +55,25 @@ importers:
       '@webgpu/types':
         specifier: ^0.1.74
         version: 0.1.74
+
+  js/packages/yare:
+    dependencies:
+      '@aamt/container':
+        specifier: workspace:*
+        version: link:../container
+      '@aamt/receipts':
+        specifier: workspace:*
+        version: link:../receipts
+      '@aamt/vortex-vm':
+        specifier: workspace:*
+        version: link:../vortex-vm
+    devDependencies:
+      '@webgpu/types':
+        specifier: 0.1.74
+        version: 0.1.74
+      webgpu:
+        specifier: ^0.4.0
+        version: 0.4.0
 
 packages:
 

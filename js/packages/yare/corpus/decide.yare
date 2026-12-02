@@ -1,0 +1,90 @@
+// Decisions: a citizen's state in, a proposal out.
+//
+// This is the module GR1 assumes exists. The mirror guide's claim is that a model can author a module
+// whose *only* learned decision is which proposal to return; this is what such a module looks like when
+// it is real rather than described, and writing it is the only way to find out whether the language
+// actually supports the shape.
+//
+// ## What the shape guarantees
+//
+// A proposal is a constant word. `act_go_home()` compiles to a constant, `act_work()` compiles to a
+// different constant, and the only thing that varies at run time is `select(lt(…), a, b)` between them.
+// So the *set of things this program can do* is fixed at compile time and visible in the source; what
+// moves is which one it picks. The host validates whatever comes back and carries it out through the
+// world's own gates — the same path a player's spoken request takes.
+//
+// That is the platform's rule ("models propose, Yare admits, the world acts") stated as a type. A
+// citizen cannot propose something the world cannot carry out, because the set is closed and the encoder
+// refuses an unknown kind.
+module corpus.decide
+
+lens technical = (thought, energy,  resonance, action)
+
+// Thresholds as constants, again for the identity: "what this citizen did at noon" is a fact about this
+// policy, and a policy that silently changes its thresholds between runs is not a policy anyone can
+// reason about afterwards.
+const idle_at:   f32 = 0.25
+const engaged_at: f32 = 0.6
+const ceiling:   f32 = 0.5
+
+frequency cap_freq = capacity(ceiling)
+
+// The four things a citizen can propose when it wants something done about its own state. Returned as a
+// `u32` proposal word rather than as a name, because the word is what the host decodes and a name would
+// be a second encoding to keep in step with it.
+//
+// The priority order below is the design. Idle is tested first because it is the only state in which any
+// of the others is meaningless: a citizen that is not attending has no preference to express. This is the
+// same outermost-first rule `citizen.yare`'s `classify` uses, and for the same reason.
+fn propose(a: tera<technical>) -> action weight 16 under cap_freq {
+  let idle = lt(ri(a), idle_at)
+  let engaged = lt(engaged_at, ri(a))
+  // One annotated binding is enough to give every `select` in the nest something to read a type from.
+  let rest: action = act_wait()
+  return select(idle, act_go_home(), select(engaged, act_go_work(), rest))
+}
+
+// The variant that separates the two drives a citizen can act on for itself. A drive index is a
+// compile-time constant by construction — `act_meet_need(0)` is one word — so a decision between two
+// drives is a decision between two constants, exactly like a decision between two kinds.
+//
+// Which drive comes first is a judgement, and it is written down rather than left to the ordering of
+// the branches: energy first, because a citizen that has run out of everything else has run out of that
+// too, and a cold citizen that goes looking for food is not coming back.
+fn propose_need(a: tera<technical>) -> action weight 16 under cap_freq {
+  let depleted = lt(ri(a), engaged_at)
+  return select(depleted, act_meet_need(2), act_meet_need(0))
+}
+
+// What to do about a neighbour. Same closed set, and the threshold is the same distance `routing.yare`
+// uses — near is near whether you are retrieving or greeting.
+fn propose_greeting(self: tera<technical>, other: tera<technical>) -> action weight 16 under cap_freq {
+  let close = lt(fr(self, other), 0.35)
+  let attentive = lt(engaged_at, ri(self))
+  return select(close, select(attentive, act_follow(), act_wait()), act_stop_following())
+}
+
+// The do-nothing option, stated explicitly. Every decision function needs a branch that returns nothing,
+// because a program whose every path proposes something is a program that cannot wait — and a citizen
+// that never waits is a citizen that never thinks, which is the failure mode the rhythm presets exist to
+// prevent.
+fn propose_nothing() -> action weight 4 under cap_freq {
+  return act_none()
+}
+
+// One example per branch, because a decision function whose untaken paths are never run is a decision
+// function with untested arithmetic. The raw numbers are proposal words — kind in the low byte, argument
+// in the rest — so 5 is go_work, 6|2<<8 is meet_need on the energy drive, and 1 is follow.
+//
+// The idle branch is reached by [0.5, 0.5, 0.5, 0.5] and **not** by [0.25, …]: `ri` reads 0.0625 on the
+// former and 0.3164 on the latter, so a uniform register is not automatically idle and the threshold has
+// to sit where the readout actually is. That is the kind of thing an example catches and a comment does
+// not — the first draft of this threshold was a guess and this is where it was caught.
+example propose([0.5, 0.5, 0.5, 0.5]) == 4
+example propose([1.0, 0.01, 0.01, 0.01]) == 5
+example propose([0.25, 0.25, 0.25, 0.25]) == 3
+example propose_need([1.0, 0.01, 0.01, 0.01]) == 6
+example propose_need([0.25, 0.25, 0.25, 0.25]) == 518
+example propose_greeting([1.0, 0.01, 0.01, 0.01], [1.0, 0.01, 0.01, 0.01]) == 1
+example propose_greeting([0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25]) == 3
+example propose_nothing() == 0

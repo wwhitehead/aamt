@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>gpu gate</title>
+<body>
+  <pre id="out">running…</pre>
+  <!--
+    The gate is bundled ahead of time (scripts/run-gpu-gate.mjs). A renderer cannot
+    import TypeScript, and this keeps the gate's real source in the repo as .ts
+    rather than as a hand-maintained copy in JavaScript.
+  -->
+  <script src="./gate.bundle.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const out = document.getElementById('out');
+      window.__runGate()
+        .then((r) => {
+          out.textContent = r.lines.join('\n');
+          window.gateBridge.report(r);
+        })
+        .catch((e) => {
+          const r = { ok: false, lines: ['THREW: ' + String(e), String(e && e.stack)] };
+          out.textContent = r.lines.join('\n');
+          window.gateBridge.report(r);
+        });
+    });
+  </script>
+</body>

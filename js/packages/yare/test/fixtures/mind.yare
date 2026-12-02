@@ -1,0 +1,56 @@
+// The mind layer's policy, written in Yare (docs/yare/DESIGN.md §7, phase 4).
+// Generate the TypeScript beside it with: pnpm yarec packages/mind/src/mind.yare
+//
+// Thresholds are constants on purpose. Changing one changes this code's 384-bit
+// identity, so the policy a sandbox ran under is content-addressed: guide 13 §6.1
+// requires the mapping to be versioned, and this is how it is.
+module maiiam.mind
+
+// The Y-branch reads its forward path technically and its mirror path through
+// the wisdom lens: both readings valid, compared only inside a duplex (§4).
+lens technical = (thought, energy,  resonance, action)
+lens wisdom    = (thought, emotion, reason,    action)
+
+// WP-37 §11: a threshold is a baseline to calibrate, not a truth criterion.
+const agreement: f32 = 0.1
+
+// WP-44 §6.4: separate high and low thresholds, so a signal hovering near one
+// boundary cannot flip the lead back and forth.
+const lead_up: f32   = 0.6
+const lead_down: f32 = 0.4
+
+// Do the two paths of a Y-branch agree? +1 agree, −1 diverge (keep both), 0 unresolved.
+fn agree(paths: duplex<lead: technical>) -> trit {
+  return resonate(paths, agreement)
+}
+
+// How far apart the two paths are, in [0,1].
+fn spread(paths: duplex<lead: technical>) -> f32 {
+  return diverge(paths)
+}
+
+// Which strand leads (0 forward, 1 mirror), with hysteresis. The lead is a runtime
+// value beside the duplex: a duplex's static type cannot oscillate (ADR-008).
+fn next_lead(lead: u32, signal: f32) -> u32 {
+  let rise = lt(lead_up, signal)
+  let fall = lt(signal, lead_down)
+  return select(lead, select(fall, 0, lead), select(rise, 1, lead))
+}
+
+// The naive single-threshold rule, kept only so the chatter test can measure
+// what hysteresis buys.
+fn next_lead_naive(lead: u32, signal: f32) -> u32 {
+  return select(lt(0.5, signal), 1, select(lead, 0, lead))
+}
+
+// WP-44 §6.1: the octo-phase controller's eight sectors — 0 latent, 1 intake,
+// 2 formation, 3 routing, 4 exchange, 5 embodiment, 6 evaluation, 7 rest and
+// reflection. Each is 2^29 phase units of one turn.
+fn octo_sector(p: phase) -> u32 {
+  return sector(p, 8)
+}
+
+// Advance a controller's phase by a (possibly wrapping) delta.
+fn octo_advance(p: phase, delta: phase) -> phase {
+  return advance(p, delta)
+}

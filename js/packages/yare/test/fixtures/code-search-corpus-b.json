@@ -1,0 +1,245 @@
+{
+ "about": "A second, independently written corpus: 48 functions in 12 different topics (4 siblings each). Used only to score a configuration chosen on code-search-corpus.json (ADR-024).",
+ "items": [
+  {
+   "name": "insert_row",
+   "doc": "Add a new record to a table in the database.",
+   "query": "put another entry into the data store"
+  },
+  {
+   "name": "update_row",
+   "doc": "Change fields of an existing database record.",
+   "query": "modify what is saved for an item already stored"
+  },
+  {
+   "name": "delete_row",
+   "doc": "Remove a record from a database table.",
+   "query": "erase one entry from the store"
+  },
+  {
+   "name": "run_migration",
+   "doc": "Apply a pending schema change to the database.",
+   "query": "bring the table layout up to the newest version"
+  },
+  {
+   "name": "resize_image",
+   "doc": "Scale a picture to new pixel dimensions.",
+   "query": "make a photo bigger or smaller"
+  },
+  {
+   "name": "crop_image",
+   "doc": "Cut a rectangular region out of a picture.",
+   "query": "keep only part of a photo"
+  },
+  {
+   "name": "rotate_image",
+   "doc": "Turn a picture by a number of degrees.",
+   "query": "tilt a photograph sideways"
+  },
+  {
+   "name": "convert_grayscale",
+   "doc": "Replace the colours of a picture with shades of grey.",
+   "query": "make a photo black and white"
+  },
+  {
+   "name": "play_sound",
+   "doc": "Start playback of an audio clip.",
+   "query": "make the speaker emit a noise file"
+  },
+  {
+   "name": "stop_sound",
+   "doc": "Halt audio that is currently playing.",
+   "query": "silence the music right now"
+  },
+  {
+   "name": "set_volume",
+   "doc": "Adjust how loud the output is.",
+   "query": "turn it up or down"
+  },
+  {
+   "name": "record_audio",
+   "doc": "Capture input from the microphone into a buffer.",
+   "query": "listen and save what is said"
+  },
+  {
+   "name": "enqueue",
+   "doc": "Append an item to the back of the waiting line.",
+   "query": "add something to the end of the line of pending work"
+  },
+  {
+   "name": "dequeue",
+   "doc": "Take the item at the front of the line and remove it.",
+   "query": "grab the next waiting thing and take it out"
+  },
+  {
+   "name": "peek_front",
+   "doc": "Look at the next item without removing it.",
+   "query": "see who is first without taking them"
+  },
+  {
+   "name": "queue_length",
+   "doc": "Report how many items are waiting.",
+   "query": "how long is the backlog"
+  },
+  {
+   "name": "parse_json",
+   "doc": "Read a text document in curly-brace format into a data structure.",
+   "query": "turn a string of braces and quotes into an object"
+  },
+  {
+   "name": "serialize_json",
+   "doc": "Write a data structure out as text.",
+   "query": "dump an object as a string for sending"
+  },
+  {
+   "name": "merge_objects",
+   "doc": "Combine two maps, letting the second override the first.",
+   "query": "overlay one dictionary on top of another"
+  },
+  {
+   "name": "get_nested_field",
+   "doc": "Read a value deep inside a structure by a dotted path.",
+   "query": "reach into an object by walking down named keys"
+  },
+  {
+   "name": "match_pattern",
+   "doc": "Test whether text fits a regular expression.",
+   "query": "does this string look like the template"
+  },
+  {
+   "name": "replace_pattern",
+   "doc": "Substitute every part of text that fits an expression.",
+   "query": "swap out all occurrences that resemble a rule"
+  },
+  {
+   "name": "escape_special",
+   "doc": "Prefix characters that carry special meaning so they are taken literally.",
+   "query": "neutralize punctuation so it is read as plain"
+  },
+  {
+   "name": "split_by_pattern",
+   "doc": "Divide text wherever an expression matches.",
+   "query": "chop a string at every spot like a template"
+  },
+  {
+   "name": "spawn_thread",
+   "doc": "Start a function running concurrently.",
+   "query": "run this in the background alongside the main work"
+  },
+  {
+   "name": "join_thread",
+   "doc": "Wait for a concurrent task to finish.",
+   "query": "block until the helper is done"
+  },
+  {
+   "name": "acquire_lock",
+   "doc": "Take exclusive ownership of a shared resource, waiting if needed.",
+   "query": "get sole access before touching shared state"
+  },
+  {
+   "name": "release_lock",
+   "doc": "Give up exclusive ownership so others may proceed.",
+   "query": "let the others in again"
+  },
+  {
+   "name": "load_config",
+   "doc": "Read settings from a file at startup.",
+   "query": "pull the preferences in when the program begins"
+  },
+  {
+   "name": "save_config",
+   "doc": "Write the current settings back to disk.",
+   "query": "store the preferences for next time"
+  },
+  {
+   "name": "get_env_var",
+   "doc": "Look up a value from the process environment.",
+   "query": "read a setting from the surrounding shell"
+  },
+  {
+   "name": "set_default",
+   "doc": "Use a fallback when a setting is missing.",
+   "query": "if nothing was supplied pick a standard value"
+  },
+  {
+   "name": "show_dialog",
+   "doc": "Display a popup window asking the user something.",
+   "query": "pop up a box to ask the person"
+  },
+  {
+   "name": "hide_element",
+   "doc": "Make a part of the page invisible.",
+   "query": "conceal a piece of the screen"
+  },
+  {
+   "name": "set_text",
+   "doc": "Change the words shown in a label.",
+   "query": "update the caption displayed"
+  },
+  {
+   "name": "on_click",
+   "doc": "Register a handler for when the user presses a button.",
+   "query": "react when someone taps the control"
+  },
+  {
+   "name": "random_int",
+   "doc": "Return a whole number chosen at random within a range.",
+   "query": "roll a die"
+  },
+  {
+   "name": "shuffle_list",
+   "doc": "Rearrange the items in an unpredictable order.",
+   "query": "mix up the cards"
+  },
+  {
+   "name": "pick_random",
+   "doc": "Select one element of a collection by chance.",
+   "query": "draw a winner from the bunch"
+  },
+  {
+   "name": "seed_generator",
+   "doc": "Initialise the random source so results can be reproduced.",
+   "query": "make the dice rolls repeatable"
+  },
+  {
+   "name": "compress_bytes",
+   "doc": "Shrink data so it takes less storage.",
+   "query": "make the payload smaller to save space"
+  },
+  {
+   "name": "decompress_bytes",
+   "doc": "Expand compressed data back to the original.",
+   "query": "unpack the squeezed blob"
+  },
+  {
+   "name": "encode_base64",
+   "doc": "Represent binary data using only printable letters and digits.",
+   "query": "turn raw bytes into safe text"
+  },
+  {
+   "name": "compute_checksum",
+   "doc": "Produce a short fingerprint to detect corruption.",
+   "query": "get a number to tell if the data changed"
+  },
+  {
+   "name": "add_edge",
+   "doc": "Connect two nodes of a network with a link.",
+   "query": "draw a line between two points in the web"
+  },
+  {
+   "name": "shortest_path",
+   "doc": "Find the cheapest route between two nodes.",
+   "query": "how do I get from here to there with least cost"
+  },
+  {
+   "name": "topological_sort",
+   "doc": "Order nodes so every dependency comes before what needs it.",
+   "query": "schedule tasks so prerequisites run first"
+  },
+  {
+   "name": "detect_cycle",
+   "doc": "Report whether following links can lead back to the start.",
+   "query": "is there a loop going round in circles"
+  }
+ ]
+}

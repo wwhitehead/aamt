@@ -8,7 +8,7 @@ maiiam mcp                     # a running MaiiaM OS: the Yare library, minds, t
 ```
 
 They speak the same protocol and share **four tool names with identical arguments** — `yare_check`,
-`yare_test`, `yare_explain`, `yare_admit` — backed by the same code in `packages/yare`. A model that
+`yare_test`, `yare_explain`, `yare_admit` — backed by the same code in `js/packages/yare`. A model that
 learns the admission loop against the free one is not learning a second dialect against the OS.
 
 This guide is for someone wiring either one into an editor or an agent framework. It is written to be
@@ -117,9 +117,9 @@ the library in only the OS tier is what makes the OS worth running.
 ### Why the same names in both
 
 `yare_check` returns the same shape from both servers, because both call
-`packages/yare/src/compile.ts`. `yare_admit` returns the same refusal reasons, because both call
-`packages/yare/src/admit.ts`. `yare_guide` returns the same text, because there is one guide, in
-`packages/yare/src/guide.ts`, generated from the compiler's own builtin table so it cannot describe a
+`js/packages/yare/src/compile.ts`. `yare_admit` returns the same refusal reasons, because both call
+`js/packages/yare/src/admit.ts`. `yare_guide` returns the same text, because there is one guide, in
+`js/packages/yare/src/guide.ts`, generated from the compiler's own builtin table so it cannot describe a
 language the compiler does not accept.
 
 That is a design rule, not an accident, and it is enforced: `apps/aamt-cli/test/tools.test.ts`
@@ -350,7 +350,7 @@ The tool descriptions name them, because they are the ones that cost a round tri
 
 `yare_check` and `yare_admit` return a module **summary** — signatures, the declared position in
 thought-space, the frozen tensors a function reads, and the author's own description — and never the
-source. The shape is defined once, in `packages/yare/src/summary.ts`, and used by both tiers.
+source. The shape is defined once, in `js/packages/yare/src/summary.ts`, and used by both tiers.
 
 That is not only about secrecy. A caller that asked whether a module compiles does not need the module
 back, and returning it would spend context on bytes the caller already has.
@@ -418,7 +418,7 @@ maiiam mcp --safe                   # nothing that can ask or be denied
 
 `yare_guide`, `yare_check`, `yare_test`, `yare_explain` and `yare_admit` are served by both servers,
 with the same names and the same arguments. In the OS tier they are backed by
-`apps/kernel/src/yare/yare.ts`, which calls the same `packages/yare` functions and the same
+`apps/kernel/src/yare/yare.ts`, which calls the same `js/packages/yare` functions and the same
 `summarizeModule`. The OS tier adds the four that need state:
 
 | Tool | What it needs a running OS for |
@@ -640,8 +640,8 @@ Read this before quoting anything above.
 | `apps/aamt-cli/src/tools.ts` | The fifteen tools, and the model session |
 | `apps/aamt-cli/src/mcp.ts` | `aamt mcp` — the instructions, the guard, the flush |
 | `apps/cli/src/mcp.ts` | `maiiam mcp` — the proxy, the actor, the gate mapping |
-| `packages/yare/src/guide.ts` | The primer, generated from the compiler's builtin table |
-| `packages/yare/src/summary.ts` | What `yare_check` and `yare_admit` return, shared by both tiers |
+| `js/packages/yare/src/guide.ts` | The primer, generated from the compiler's builtin table |
+| `js/packages/yare/src/summary.ts` | What `yare_check` and `yare_admit` return, shared by both tiers |
 | `packages/aamt-container/src/crypto.ts` | The key tree, the synthetic nonce, seal and open |
 | `docs/mcp/TECHNICAL-VISION.md` | Where this goes next, and what is load-bearing about it |
 

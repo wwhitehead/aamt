@@ -1,0 +1,195 @@
+// Memory: turning a register into an address, and answering questions about addresses.
+//
+// ## This module used to be one-way, and the direction it could not go was the interesting part
+//
+// The 5-bit joint address and the 16-cell Meji distribution exist so that a continuous four-axis state has
+// a *finite* address and the address is recoverable. The first draft of this file had `cell_of`,
+// `bucket_of`, `address_of` and `spread_of` — and **no function that compares two of them**, because the
+// language could not express one. Its only comparison was `lt(x: f32, y: f32) -> u32`, and `cell`, `page`
+// and `token` have no arithmetic at all:
+//
+//     arithmetic is on f32 only; phases advance with advance / phase_at, and
+//     cells, pages, tokens and registers have no arithmetic. Got cell.
+//
+// So `meji(a) == meji(b)` — "are these two states on the same shelf" — had no expression, and
+// `state_dist`'s Hamming distance came back as a `u32` that could not be thresholded either. The file
+// worked around it by keeping every address inside and pushing the comparison to the host.
+//
+// That was defensible, and it was also a gap. The workaround is now gone, because the ISA grew `LT_U`
+// (0xae) and `LANE` (0xaf) to close it, and this module is the reason they exist. See
+// `packages/yare/corpus/friction.ts`, entries `cells-have-no-arithmetic` and
+// `u32-distances-have-no-arithmetic`, which the test suite re-runs so this paragraph cannot outlive the
+// fix.
+//
+// ## What did *not* change, and matters more
+//
+// `LT_U` is an ordering and never an equality, and there is deliberately no `eq_u`. The register file
+// holds more than one convention: `CHIRALITY` stores `sign + 1` so that 0 can mean "uninitialised", while
+// `MEJI_IDX` and `STATE_DIST` store their value directly. An ordering is invariant under a uniform bias;
+// an equality is not, and `eq_u(chirality(a), 0)` would answer "uninitialised" about a register holding a
+// perfectly good −1. So `same_cell` below is spelled as two orderings, which costs three instructions and
+// is correct under either convention.
+//
+// And the widening is one-directional. `lt_u` will *read* a `cell`, a `page` or a `token`, and returns a
+// `u32`. Nothing converts back: a comparison can read an address and can never manufacture one, so the
+// rule that a Meji cell cannot become a fabric page still holds. `test/verifier-types.test.ts` asserts it
+// over the same table.
+module corpus.memory
+
+lens technical = (thought, energy,  resonance, action)
+
+const ceiling: f32 = 0.5
+frequency cap_freq = capacity(ceiling)
+
+// Which of the sixteen Meji cells this state falls in. The cell is the argmax over the four axes
+// thresholded at ½, and it is a *function of the register* — two registers in the same cell agree on
+// which axis dominates, which is the coarsest true statement about them.
+fn cell_of(a: tera<technical>) -> cell weight 4 under cap_freq {
+  return meji(a)
+}
+
+// The Odu index: the same idea at a different resolution. Two addressings of one state, because a store
+// indexed by cell and a store indexed by Odu are different questions and collapsing them loses one.
+fn bucket_of(a: tera<technical>) -> cell weight 4 under cap_freq {
+  return odu(a)
+}
+
+// The joint address: the cell with the chirality bit appended, so a state and its mirror land on opposite
+// sides of the same bucket rather than sharing one. This is the 5-bit address the fabric page table is
+// built from, and it is why chirality is part of the address rather than a tag beside it.
+fn address_of(a: tera<technical>) -> cell weight 4 under cap_freq {
+  return address(a)
+}
+
+// The sixteen-cell distribution, for a caller that wants the whole picture rather than the argmax.
+//
+// This is the lossless encoding: `recover` of this is the original state. The round trip is a theorem, and
+// it is checked in the ISA's own conformance file rather than here — see `parity.test.ts`'s "the
+// distribution is a lossless encoding", which asserts the recovered register matches to 1e-6 over 400
+// boundary-heavy cases.
+fn spread_of(a: tera<technical>) -> dist16 weight 8 under cap_freq {
+  return meji_dist(a)
+}
+
+// ── The functions that had to be deleted, restored ──
+//
+// Each of the three below was written, refused, and removed. They are back because `LT_U` and `LANE`
+// exist, and they are here rather than in a new file because a module's history is part of what it says.
+
+// Are these two states on the same shelf?
+//
+// Spelled as two orderings rather than an equality, for the reason in the header: the register file mixes
+// conventions and there is no `eq_u` to misread a biased one. `select(less, 0, select(more, 0, 1))` reads
+// "if a is below b, no; otherwise if b is below a, no; otherwise yes" — three instructions, and correct
+// whether the two cells are stored plainly or biased.
+//
+// This is the cheap question and it should be asked first: it is six instructions against the thirty-odd
+// `closely_related` needs, and a false positive only costs a finer comparison.
+fn same_cell(a: tera<technical>, b: tera<technical>) -> u32 weight 4 under cap_freq {
+  let ca = meji(a)
+  let cb = meji(b)
+  let less = lt_u(ca, cb)
+  let more = lt_u(cb, ca)
+  // One annotated binding: `select` infers from its arms, and two bare literals give it nothing.
+  let yes: u32 = 1
+  return select(less, 0, select(more, 0, yes))
+}
+
+// Whether two states land in the same `state64` neighbourhood.
+//
+// `state_dist` is a popcount over two 64-bit halves, so the natural question about it is "is that small?"
+// — and for a whole session the answer was no, because the distance arrived as a `u32` and a `u32` could
+// not be compared to anything. The threshold is a constant because the answer has to be reproducible.
+//
+// **The threshold is 2 because the distance is smaller than the type suggests.** `state64` is declared
+// `u64` and named for 64 bits, but measured over 20,000 random registers it produces only **16 distinct
+// values**, and the largest Hamming distance between two random ones is **6**. So this is a four-bit
+// bucket, not a 64-bit fingerprint, and a threshold of 4 — the first number that felt safe — makes the
+// function return 1 for *every* input. That is the bug this module found, and it is the reason the
+// threshold is 2: a bit under the observed ceiling, and checkable against the examples below.
+//
+// A caller wanting finer resolution than four bits should re-project at a higher resolution rather than
+// assume this one has more to give.
+fn closely_related(a: tera<technical>, b: tera<technical>) -> u32 weight 8 under cap_freq {
+  let x = state64(a, v(a))
+  let y = state64(b, v(b))
+  let d = state_dist(x, y)
+  let same_neighbourhood: u32 = 2
+  return lt_u(d, same_neighbourhood)
+}
+
+// How much the sixteen-cell view lost, summed over the four lanes.
+//
+// Zero would mean the distribution recovers the state exactly, and it does not — it is *close*, which is
+// why the ISA asserts this round trip at 1e-6 and not bit-exactly. `LANE` is what made the sum writable
+// at all: before it, a `vec4` had no subscript and comparing two of them lane by lane was inexpressible,
+// so a caller had to project the whole vector and give up on the number.
+//
+// Note the result is not zero, and it should not be read as a failure. `REG_V` recovers `v` from the
+// register's stored θ, and that is the machine's one lossy direction (worst case 1.47e-7 per lane). What
+// this measures is that budget, on the actual state, rather than a bound somebody wrote down.
+fn recovery_error(a: tera<technical>) -> f32 weight 8 under cap_freq {
+  let back = recover(meji_dist(a))
+  let orig = v(a)
+  let d0 = abs(lane(back, 0) - lane(orig, 0))
+  let d1 = abs(lane(back, 1) - lane(orig, 1))
+  let d2 = abs(lane(back, 2) - lane(orig, 2))
+  let d3 = abs(lane(back, 3) - lane(orig, 3))
+  return d0 + d1 + d2 + d3
+}
+
+// The same question as a bit, for callers that want one. The threshold is 1e-6 because that is the
+// tolerance the ISA's own parity suite holds the round trip to — a bound taken from the proof rather than
+// picked to make this function return what its author wanted.
+fn is_lossless(a: tera<technical>) -> u32 weight 8 under cap_freq {
+  let budget: f32 = 0.000001
+  return lt(recovery_error(a), budget)
+}
+
+// Handedness, projected to a float.
+//
+// This is the readable face of `chirality`, and the projection is not cosmetic: the ISA's own answer is a
+// sign biased into an unsigned word so that 0 can mean "uninitialised". `LT_U` can now *order* that word,
+// but it cannot test it for a particular value — there is no `eq_u` — so the f32 form is still the version
+// of this question that answers directly.
+//
+// Measured, because it is not what the name suggests: this is a **magnitude, not a sign**. It reads 0 on
+// states that are symmetric about their axes — the ties — and 0.2867071 on an asymmetric one, positive on
+// both of `[0.9, 0.05, 0.03, 0.02]` and `[0.02, 0.03, 0.05, 0.9]`. It is 0 for a register with one axis
+// at 1 and the rest near 0. The braid geometry behind that is documented on `chirality` in `alu.ts`; the
+// numbers below are the contract this module relies on, and they are examples precisely so that a change
+// in the geometry has to break a claim rather than drift.
+fn handedness(a: tera<technical>) -> f32 weight 4 under cap_freq {
+  return signed_chirality(a)
+}
+
+// How lopsided the handedness is.
+fn handedness_margin(a: tera<technical>) -> f32 weight 4 under cap_freq {
+  return chiral_margin(a)
+}
+
+// Whether a register is well formed at all. A caller that indexes a store with an address should ask
+// this first: it is four instructions, and cheaper than discovering a malformed state downstream.
+fn is_usable(a: tera<technical>) -> u32 weight 4 under cap_freq {
+  return well_formed(a)
+}
+
+// Whether a state is confident enough to be stored at all.
+fn worth_storing(a: tera<technical>) -> f32 weight 8 under cap_freq {
+  return ri(a) * (1 - entropy(a))
+}
+
+example same_cell([1.0, 0.01, 0.01, 0.01], [1.0, 0.02, 0.01, 0.01]) == 1
+example same_cell([1.0, 0.01, 0.01, 0.01], [0.01, 0.01, 0.01, 1.0]) == 0
+example closely_related([1.0, 0.01, 0.01, 0.01], [1.0, 0.01, 0.01, 0.01]) == 1
+example closely_related([1.0, 0.01, 0.01, 0.01], [0.01, 0.01, 0.01, 1.0]) == 0
+example is_lossless([1.0, 0.01, 0.01, 0.01]) == 1
+example is_lossless([0.25, 0.25, 0.25, 0.25]) == 1
+example recovery_error([1.0, 0.01, 0.01, 0.01]) == 3.879103387463556e-9
+example handedness([1.0, 0.01, 0.01, 0.01]) == 0.0
+example handedness([0.01, 0.01, 0.01, 1.0]) == 0.0
+example handedness_margin([1.0, 0.01, 0.01, 0.01]) == 0.0
+example handedness([0.9, 0.05, 0.03, 0.02]) == 0.28670712747781946
+example handedness([0.25, 0.25, 0.25, 0.25]) == 0.0
+example is_usable([1.0, 0.01, 0.01, 0.01]) == 1
+example worth_storing([1.0, 0.01, 0.01, 0.01]) == 0.7351185030999998

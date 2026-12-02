@@ -225,14 +225,22 @@ and what measurement changed.
 | `js/packages/container` | The unified container: five layers, 384-bit ids, streaming writer, zero-copy reader, Odu index, adaptive tree | 118, including bit-flip fuzzing |
 | `js/packages/model` | Tensor and model formats, the streaming safetensors baker, f16 scale packing | bake round-trip from real safetensors |
 | `js/packages/webgpu` | The dequantisation and multi-row GEMV kernels, and the GPU-equals-CPU check | 13 shapes × kinds, on any machine with a GPU |
+| `js/packages/yare` | Yare, the lens-typed language, and the Weslyn compiler: parser, checker (lens, class, totality, yoke), admission gates, Vortex bytecode, and TypeScript / WebAssembly / WGSL lowerings | 689 in 49 files, bit-identity against the reference machine |
+| `js/packages/vortex-vm` | The Vortex VM: typed register file, closed-form ALU, and a fabric that keeps meaning out of addresses | 299 in 20 files, including the parity fixtures |
+| `js/packages/receipts` | Signed, replayable run records: content identity, Ed25519 signatures, replay tiers | 22 |
 | `python/` | A numpy reader, a Hugging Face transformers loader, a text-generation demo, and the quality check | 9, against files the TypeScript writer produced |
 
 ```
-pnpm test        # 205 tests (the GPU suite skips itself where there is no adapter)
+pnpm test        # 1,216 tests on 2026-12-01 (the GPU suite skips itself where there is no adapter)
 pnpm typecheck
 pnpm native      # build + test the C++ core
 python3 -m unittest discover -s python/tests
 ```
+
+`js/packages/yare`, `vortex-vm` and `receipts` are one-way mirrors of the MaiiaM OS sources that the
+`yare_*` and `vortex_*` tools in `npx @asamanthinks/aamt` are built from. Each folder's `EXPORTED.md`
+names the commit it came from and the few files left out because they need platform code. Fixes to
+them land upstream first, then arrive here with the next export.
 
 **Not in this repository:** the full inference engine (forward passes, KV cache,
 sampling, tuning) and the BeyondSight model weights. The engine ships compiled
